@@ -11,7 +11,7 @@ class MROrder(Base):
     mr_id = Column(String(32), ForeignKey("medical_representatives.mr_id"), nullable=False, index=True)
     distributor_id = Column(String(32), ForeignKey("distributor.dist_id"), nullable=True, index=True)
     chemist_shop_id = Column(String(64), ForeignKey("mr_chemist_shop_network.shop_id"), nullable=True, index=True)
-    doctor_id = Column(String(64), ForeignKey("mr_doctor_network.doctor_id"), nullable=True, index=True)
+    doctor_id = Column(String(64), ForeignKey("mr_doctor_network.doctor_id",ondelete="SET NULL"), nullable=True, index=True)
     products_with_price = Column(JSON, nullable=False)
     total_amount_rupees = Column(Float, nullable=False)
     status = Column(String(20), nullable=False, default="pending", server_default="pending")
