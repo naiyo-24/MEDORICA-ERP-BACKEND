@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 
 from db import Base
 
@@ -20,6 +20,7 @@ class MRChemistShopNetwork(Base):
 	description = Column(Text, nullable=True)
 	photo = Column(Text, nullable=True)
 	bank_passbook_photo = Column(Text, nullable=True)
+	is_active = Column(Boolean, default=True, server_default="true", nullable=False)
 	created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 	updated_at = Column(
 		DateTime(timezone=True),
