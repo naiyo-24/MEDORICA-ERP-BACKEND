@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean,Index, Column, DateTime, ForeignKey, Integer, String, Text, func
 
 from db import Base
 
@@ -7,7 +7,13 @@ from db import Base
 class MRChemistShopNetwork(Base):
 	__tablename__ = "mr_chemist_shop_network"
 	__table_args__ = (
-		UniqueConstraint("mr_id", "phone_no", name="uq_mr_chemist_shop_phone"),
+    	Index(
+        	"uq_mr_chemist_shop_phone_active",
+       		"mr_id",
+        	"phone_no",
+        	unique=True,
+        	postgresql_where=(Column("is_active") == True),
+    	),
 	)
 
 	id = Column(Integer, primary_key=True, index=True)
