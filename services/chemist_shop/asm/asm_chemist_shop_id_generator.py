@@ -1,13 +1,7 @@
-import re
+from typing import Optional
+from uuid import uuid4
 
 
-# Generate chemist shop ID in the pattern: SHOP{phone_no_digits}.
-def generate_asm_chemist_shop_id(phone_no: str) -> str:
-	if phone_no is None or phone_no.strip() == "":
-		raise ValueError("Phone number is required")
-
-	phone_digits = re.sub(r"\D", "", phone_no)
-	if phone_digits == "":
-		raise ValueError("Phone number must contain digits")
-
-	return f"SHOP{phone_digits}"
+# Generate a unique chemist shop ID in the pattern: SHOP-{12-char uppercase hex UUID}.
+def generate_asm_chemist_shop_id(phone_no: Optional[str] = None) -> str:
+	return f"SHOP-{uuid4().hex[:12].upper()}"

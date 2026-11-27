@@ -1,7 +1,6 @@
-import time
+from uuid import uuid4
 
 
-# Generate appointment ID in the pattern: APT{timestamp_in_milliseconds}.
+# Generate a unique appointment ID in the pattern: APT-{12-char uppercase hex UUID}.
 def generate_asm_appointment_id() -> str:
-	timestamp_ms = int(time.time() * 1000)
-	return f"APT{timestamp_ms}"
+	return f"APT-{uuid4().hex[:12].upper()}"
