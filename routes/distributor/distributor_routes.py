@@ -167,20 +167,13 @@ def update_distributor_by_id(
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Distributor not found")
 
 	if dist_phone_no is not None:
-		try:
-			new_dist_id = generate_distributor_id(dist_phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_dist_id != record.dist_id:
-			existing_with_new_id = (
-				db.query(Distributor)
-				.filter(Distributor.dist_id == new_dist_id, Distributor.id != record.id)
-				.first()
-			)
-			if existing_with_new_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phone number already in use")
-			record.dist_id = new_dist_id
+		existing_with_phone = (
+			db.query(Distributor)
+			.filter(Distributor.dist_phone_no == dist_phone_no, Distributor.id != record.id)
+			.first()
+		)
+		if existing_with_phone:
+			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phone number already in use")
 		record.dist_phone_no = dist_phone_no
 
 	if dist_name is not None:

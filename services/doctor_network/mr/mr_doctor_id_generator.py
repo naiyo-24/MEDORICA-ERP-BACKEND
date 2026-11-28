@@ -1,16 +1,15 @@
 import re
+from typing import Optional
+from uuid import uuid4
 
 
-# Generate doctor ID in the pattern: {mr_id}-DOC-{doctor_phone_no_digits}.
-def generate_mr_doctor_id(mr_id: str, doctor_phone_no: str) -> str:
+# Generate a unique doctor ID in the pattern: {mr_id}-DOC-{12-char uppercase hex UUID}.
+def generate_mr_doctor_id(mr_id: str, doctor_phone_no: Optional[str] = None) -> str:
 	if mr_id is None or mr_id.strip() == "":
 		raise ValueError("MR ID is required")
 
-	if doctor_phone_no is None or doctor_phone_no.strip() == "":
-		raise ValueError("Doctor phone number is required")
+	normalized_mr_id = re.sub(r"[^A-Za-z0-9_-]", "", mr_id.strip())
+	if normalized_mr_id == "":
+		raise ValueError("MR ID must contain valid characters")
 
-	phone_digits = re.sub(r"\D", "", doctor_phone_no)
-	if phone_digits == "":
-		raise ValueError("Doctor phone number must contain digits")
-
-	return f"{mr_id}-DOC-{phone_digits}"
+	return f"{normalized_mr_id}-DOC-{uuid4().hex[:12].upper()}"

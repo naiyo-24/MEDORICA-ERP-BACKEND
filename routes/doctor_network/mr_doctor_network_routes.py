@@ -197,21 +197,6 @@ def update_doctor_by_mr_and_doctor_id(
 		if existing_for_phone:
 			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Doctor already exists for this MR")
 
-		try:
-			new_doctor_id = generate_mr_doctor_id(mr_id, doctor_phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_doctor_id != record.doctor_id:
-			existing_doctor_id = (
-				db.query(MRDoctorNetwork)
-				.filter(MRDoctorNetwork.doctor_id == new_doctor_id, MRDoctorNetwork.id != record.id)
-				.first()
-			)
-			if existing_doctor_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Doctor ID already in use")
-			record.doctor_id = new_doctor_id
-
 		record.doctor_phone_no = doctor_phone_no
 
 	if doctor_name is not None:
@@ -291,14 +276,15 @@ def delete_doctor_by_doctor_id(doctor_id: str, db: Session = Depends(get_db)):
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found")
 
+	doctor_id_for_assets = record.doctor_id
+	db.delete(record)
+	db.commit()
+
 	try:
-		delete_mr_doctor_assets(record.doctor_id)
+		delete_mr_doctor_assets(doctor_id_for_assets)
 	except Exception as exc:
 		raise HTTPException(
 			status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
 			detail="Failed to delete doctor photo assets",
 		) from exc
-
-	db.delete(record)
-	db.commit()
 	return {"message": f"Doctor with id {doctor_id} deleted successfully"}

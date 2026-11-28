@@ -197,21 +197,6 @@ def update_doctor_by_asm_and_doctor_id(
 		if existing_for_phone:
 			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Doctor already exists for this ASM")
 
-		try:
-			new_doctor_id = generate_asm_doctor_id(asm_id, doctor_phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_doctor_id != record.doctor_id:
-			existing_doctor_id = (
-				db.query(ASMDoctorNetwork)
-				.filter(ASMDoctorNetwork.doctor_id == new_doctor_id, ASMDoctorNetwork.id != record.id)
-				.first()
-			)
-			if existing_doctor_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Doctor ID already in use")
-			record.doctor_id = new_doctor_id
-
 		record.doctor_phone_no = doctor_phone_no
 
 	if doctor_name is not None:

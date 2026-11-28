@@ -27,6 +27,7 @@ class MRChemistShopNetworkResponseSchema(BaseModel):
 	phone_no: str
 	email: Optional[str] = None
 	description: Optional[str] = None
+	is_active: bool
 	photo: Optional[str] = None
 	bank_passbook_photo: Optional[str] = None
 	created_at: datetime
@@ -55,7 +56,7 @@ def create_mr_chemist_shop(
 
 	existing_shop_for_mr = (
 		db.query(MRChemistShopNetwork)
-		.filter(MRChemistShopNetwork.mr_id == mr_id, MRChemistShopNetwork.phone_no == phone_no)
+		.filter(MRChemistShopNetwork.mr_id == mr_id, MRChemistShopNetwork.phone_no == phone_no,MRChemistShopNetwork.is_active == True)
 		.first()
 	)
 	if existing_shop_for_mr:
@@ -102,7 +103,9 @@ def create_mr_chemist_shop(
 # Fetch all chemist shops in the MR chemist shop network.
 @router.get("/get-all", response_model=list[MRChemistShopNetworkResponseSchema])
 def get_all_mr_chemist_shops(db: Session = Depends(get_db)):
-	return db.query(MRChemistShopNetwork).all()
+	return db.query(MRChemistShopNetwork).filter(
+    	MRChemistShopNetwork.is_active == True
+	).all()
 
 
 # Fetch all chemist shops linked to a specific MR ID.
@@ -111,16 +114,21 @@ def get_chemist_shops_by_mr_id(mr_id: str, db: Session = Depends(get_db)):
 	mr_record = db.query(MedicalRepresentative).filter(MedicalRepresentative.mr_id == mr_id).first()
 	if not mr_record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MR not found")
-	return db.query(MRChemistShopNetwork).filter(MRChemistShopNetwork.mr_id == mr_id).all()
-
+	return db.query(MRChemistShopNetwork).filter(
+    	MRChemistShopNetwork.mr_id == mr_id,
+    	MRChemistShopNetwork.is_active == True
+	).all()
 
 # Fetch a specific chemist shop by MR ID and shop ID.
 @router.get("/get-by/{mr_id}/{shop_id}", response_model=MRChemistShopNetworkResponseSchema)
 def get_chemist_shop_by_mr_and_shop_id(mr_id: str, shop_id: str, db: Session = Depends(get_db)):
 	record = (
 		db.query(MRChemistShopNetwork)
-		.filter(MRChemistShopNetwork.mr_id == mr_id, MRChemistShopNetwork.shop_id == shop_id)
-		.first()
+		.filter(
+    		MRChemistShopNetwork.mr_id == mr_id,
+    		MRChemistShopNetwork.shop_id == shop_id,
+    		MRChemistShopNetwork.is_active == True
+		).first()
 	)
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chemist shop not found")
@@ -130,7 +138,10 @@ def get_chemist_shop_by_mr_and_shop_id(mr_id: str, shop_id: str, db: Session = D
 # Fetch a specific chemist shop by shop ID only.
 @router.get("/get-by-shop/{shop_id}", response_model=MRChemistShopNetworkResponseSchema)
 def get_chemist_shop_by_shop_id(shop_id: str, db: Session = Depends(get_db)):
-	record = db.query(MRChemistShopNetwork).filter(MRChemistShopNetwork.shop_id == shop_id).first()
+	record = db.query(MRChemistShopNetwork).filter(
+   		MRChemistShopNetwork.shop_id == shop_id,
+    	MRChemistShopNetwork.is_active == True
+	).first()
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chemist shop not found")
 	return record
@@ -152,7 +163,11 @@ def update_chemist_shop_by_mr_and_shop_id(
 ):
 	record = (
 		db.query(MRChemistShopNetwork)
-		.filter(MRChemistShopNetwork.mr_id == mr_id, MRChemistShopNetwork.shop_id == shop_id)
+		.filter(
+    		MRChemistShopNetwork.mr_id == mr_id,
+    		MRChemistShopNetwork.shop_id == shop_id,
+    		MRChemistShopNetwork.is_active == True
+		)
 		.first()
 	)
 	if not record:
@@ -165,6 +180,7 @@ def update_chemist_shop_by_mr_and_shop_id(
 				MRChemistShopNetwork.mr_id == mr_id,
 				MRChemistShopNetwork.phone_no == phone_no,
 				MRChemistShopNetwork.id != record.id,
+				MRChemistShopNetwork.is_active == True,
 			)
 			.first()
 		)
@@ -173,21 +189,6 @@ def update_chemist_shop_by_mr_and_shop_id(
 				status_code=status.HTTP_400_BAD_REQUEST,
 				detail="Chemist shop with this phone number already exists for this MR",
 			)
-
-		try:
-			new_shop_id = generate_mr_chemist_shop_id(phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_shop_id != record.shop_id:
-			existing_shop_id = (
-				db.query(MRChemistShopNetwork)
-				.filter(MRChemistShopNetwork.shop_id == new_shop_id, MRChemistShopNetwork.id != record.id)
-				.first()
-			)
-			if existing_shop_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop ID already in use")
-			record.shop_id = new_shop_id
 
 		record.phone_no = phone_no
 
@@ -234,7 +235,10 @@ def update_chemist_shop_by_shop_id(
 	bank_passbook_photo: Optional[UploadFile] = File(None),
 	db: Session = Depends(get_db),
 ):
-	record = db.query(MRChemistShopNetwork).filter(MRChemistShopNetwork.shop_id == shop_id).first()
+	record = db.query(MRChemistShopNetwork).filter(
+    	MRChemistShopNetwork.shop_id == shop_id,
+    	MRChemistShopNetwork.is_active == True
+	).first()
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chemist shop not found")
 
@@ -263,15 +267,7 @@ def delete_chemist_shop_by_mr_and_shop_id(mr_id: str, shop_id: str, db: Session 
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chemist shop not found")
 
-	try:
-		delete_mr_chemist_shop_assets(record.shop_id)
-	except Exception as exc:
-		raise HTTPException(
-			status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-			detail="Failed to delete chemist shop assets",
-		) from exc
-
-	db.delete(record)
+	record.is_active = False
 	db.commit()
 	return {"message": f"Chemist shop with id {shop_id} deleted successfully"}
 
@@ -283,14 +279,6 @@ def delete_chemist_shop_by_shop_id(shop_id: str, db: Session = Depends(get_db)):
 	if not record:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chemist shop not found")
 
-	try:
-		delete_mr_chemist_shop_assets(record.shop_id)
-	except Exception as exc:
-		raise HTTPException(
-			status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-			detail="Failed to delete chemist shop assets",
-		) from exc
-
-	db.delete(record)
+	record.is_active = False
 	db.commit()
 	return {"message": f"Chemist shop with id {shop_id} deleted successfully"}

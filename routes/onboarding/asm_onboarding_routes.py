@@ -178,20 +178,13 @@ def update_asm_by_id(
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ASM not found")
 
 	if phone_no is not None:
-		try:
-			new_asm_id = generate_asm_id(phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_asm_id != record.asm_id:
-			existing_with_new_id = (
-				db.query(AreaSalesManager)
-				.filter(AreaSalesManager.asm_id == new_asm_id, AreaSalesManager.id != record.id)
-				.first()
-			)
-			if existing_with_new_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phone number already in use")
-			record.asm_id = new_asm_id
+		existing_with_phone = (
+			db.query(AreaSalesManager)
+			.filter(AreaSalesManager.phone_no == phone_no, AreaSalesManager.id != record.id)
+			.first()
+		)
+		if existing_with_phone:
+			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phone number already in use")
 		record.phone_no = phone_no
 
 	if full_name is not None:

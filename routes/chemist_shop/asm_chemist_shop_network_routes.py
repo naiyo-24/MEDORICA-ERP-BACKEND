@@ -174,21 +174,6 @@ def update_chemist_shop_by_asm_and_shop_id(
 				detail="Chemist shop with this phone number already exists for this ASM",
 			)
 
-		try:
-			new_shop_id = generate_asm_chemist_shop_id(phone_no)
-		except ValueError as exc:
-			raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-		if new_shop_id != record.shop_id:
-			existing_shop_id = (
-				db.query(ASMChemistShopNetwork)
-				.filter(ASMChemistShopNetwork.shop_id == new_shop_id, ASMChemistShopNetwork.id != record.id)
-				.first()
-			)
-			if existing_shop_id:
-				raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop ID already in use")
-			record.shop_id = new_shop_id
-
 		record.phone_no = phone_no
 
 	if shop_name is not None:
